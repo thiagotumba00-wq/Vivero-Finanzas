@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi vivero</title>
+<meta name="claude:search" content="App para administrar un vivero de frutales exóticos y suculentas en maceta. Muestra el vivero en una vista 3D isométrica que se recorre arrastrando, con fichas por planta, estados por color, historial de cuidados y recordatorios. Incluye finanzas con ventas, recibos, gastos, cierre de caja y respaldo. Parecido a un gestor de inventario de plantas o un planificador de chacra.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1511);--ink:light-dark(#16201a,#e7eee8);--muted:light-dark(#5a6a5f,#9cb0a2);--leaf:light-dark(#1d4a32,#13301f);--soft:light-dark(#f0f5f0,#17221b);--line:light-dark(#d9e3db,#2a3b30);--acc:#f08a24;--acc2:light-dark(#b85c0b,#ffb066);--ok:#2e9e5b;--res:#d9a400;--sold:#d6453a;--baja:#7d847f;--card:light-dark(#ffffff,#131d17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+input,select,textarea{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%;min-height:44px}
+textarea{min-height:76px;resize:vertical}
+:focus-visible{outline:2.5px solid var(--acc);outline-offset:2px}
+.btn{min-height:44px;padding:9px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;display:inline-flex;align-items:center;gap:8px;justify-content:center;text-decoration:none;color:var(--ink)}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#2a1300}
+.btn.g{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.btn.d{color:var(--sold)}
+.btn.s{min-height:36px;padding:6px 12px;font-size:14px;border-radius:10px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.muted{color:var(--muted)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--muted);font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-size:13px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{background:var(--leaf);color:#fff;display:flex;align-items:center;gap:16px;padding:12px max(16px,calc((100% - 1400px)/2));flex-wrap:wrap}
+header h1{font-size:26px;display:flex;align-items:center;gap:10px}
+header h1 img{width:34px;height:34px;border-radius:8px;object-fit:cover;background:#fff}
+#sync{font-size:13px;opacity:.8;margin-inline-start:auto}
+nav{display:flex;gap:4px}
+nav a{color:#fff;text-decoration:none;font-weight:700;padding:9px 14px;border-radius:10px;opacity:.82;display:flex;gap:7px;align-items:center;min-height:44px}
+nav a.on{background:rgba(255,255,255,.16);opacity:1}
+nav a b{background:var(--acc);color:#2a1300;border-radius:99px;font-size:12px;padding:0 7px;line-height:20px}
+nav a b:empty{display:none}
+@media(max-width:760px){
+ header h1{font-size:22px}
+ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;background:var(--leaf);justify-content:space-around;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));gap:0;box-shadow:0 -4px 18px rgba(0,0,0,.2)}
+ nav a{flex-direction:column;gap:0;font-size:12px;padding:6px 4px;flex:1;text-align:center;position:relative}
+ nav a b{position:absolute;top:2px;right:18%}
+ body{padding-bottom:74px}
+}
+nav svg{width:20px;height:20px}
+</style>
+<header>
+ <h1 id="titulo"><span id="logo"></span><span id="nombre">Mi vivero</span></h1>
+ <nav id="nav">
+  <a href="#vivero" data-v="vivero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M3 9v6l9 5 9-5V9"/></svg>Vivero</a>
+  <a href="#plantas" data-v="plantas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21V11"/><path d="M12 11c0-4 3-7 8-7 0 5-3 7-8 7z"/><path d="M12 14c0-3-2-5-7-5 0 4 2 5 7 5z"/></svg>Plantas</a>
+  <a href="#finanzas" data-v="finanzas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Finanzas</a>
+  <a href="#tareas" data-v="tareas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Avisos<b id="nb"></b></a>
+  <a href="#ajustes" data-v="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Ajustes</a>
+ </nav>
+ <span id="sync">Conectando…</span>
+</header>
+
+<style>
+main{max-width:1400px;margin:0 auto;padding:0 16px}
+section.v{display:none;padding:18px 0 40px}
+section.v.on{display:block}
+.vtop{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.vtop h2{font-size:clamp(28px,4vw,40px)}
+.vtop .sp{flex:1}
+#v-vivero{padding-top:14px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px}
+@media(max-width:980px){.stage{grid-template-columns:minmax(0,1fr)}}
+.canvasbox{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);height:min(72vh,680px);min-height:380px;background:var(--soft)}
+@media(max-width:760px){.canvasbox{height:58vh;margin-inline:-8px}}
+#iso{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#iso.drag{cursor:grabbing}
+.tools{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+.tools>*{pointer-events:auto}
+.chips{display:flex;gap:4px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(6px);padding:4px;border-radius:12px;border:1px solid var(--line);flex-wrap:wrap}
+.chips button{border:0;background:none;padding:6px 11px;border-radius:9px;font-weight:700;font-size:14px;min-height:36px}
+.chips button.on{background:var(--leaf);color:#fff}
+#q{width:180px;min-height:44px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(6px)}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 90%,transparent);font-weight:700;font-size:20px;display:grid;place-items:center}
+.key{position:absolute;left:10px;bottom:10px;display:flex;gap:10px;flex-wrap:wrap;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--card) 88%,transparent);padding:6px 10px;border-radius:10px;border:1px solid var(--line);max-width:calc(100% - 80px)}
+.key span{display:flex;gap:5px;align-items:center}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;padding:5px 9px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-130%)}
+.side{display:flex;flex-direction:column;gap:12px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{background:var(--soft);border-radius:14px;padding:12px 14px}
+.kpi small{display:block;color:var(--muted);font-size:13px;font-weight:700}
+.kpi strong{font:700 26px/1.1 Fraunces,serif;display:block;margin-top:2px;overflow-wrap:anywhere}
+.kpi.big{grid-column:1/-1;background:var(--leaf);color:#fff}.kpi.big small{color:#cfe3d5}
+.box{border:1px solid var(--line);border-radius:14px;padding:14px}
+.box h3{font-size:19px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.list{display:flex;flex-direction:column}
+.li{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.li:first-child{border-top:0}
+.li .t{flex:1}
+.li .t b{display:block}
+.li .t span{font-size:14px;color:var(--muted)}
+.empty{color:var(--muted);font-size:15px;padding:8px 0}
+.sample{font-size:13px;color:var(--muted);margin-top:6px}
+</style>
+<main>
+<section class="v" id="v-vivero">
+ <div class="stage">
+  <div class="canvasbox" id="cbox">
+   <canvas id="iso" aria-label="Vista 3D del vivero con las macetas por sector y fila"></canvas>
+   <div class="tools">
+    <div class="chips" id="fchips">
+     <button data-f="todo" class="on">Todo</button><button data-f="frutal">Frutales</button><button data-f="suculenta">Suculentas</button><button data-f="disponible">Disponibles</button><button data-f="aviso">Con aviso</button>
+    </div>
+    <input id="q" type="search" placeholder="Buscar especie o código" aria-label="Buscar en el vivero">
+   </div>
+   <div class="key"><span><i class="dot" style="background:var(--ok)"></i>Disponible</span><span><i class="dot" style="background:var(--res)"></i>Reservada</span><span><i class="dot" style="background:var(--sold)"></i>Vendida</span><span><i class="dot" style="background:var(--acc)"></i>Aviso</span></div>
+   <div class="zoom"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="zrot" aria-label="Girar vista"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/></svg></button><button id="zfit" aria-label="Centrar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+   <div id="tip" hidden></div>
+  </div>
+  <div class="side">
+   <div class="kpis" id="skpi"></div>
+   <div class="box"><h3>Para hoy <a class="btn s" href="#tareas">Ver avisos</a></h3><div class="list" id="shoy"></div></div>
+   <div class="box"><h3>Especies en stock</h3><div class="list" id="sesp"></div></div>
+   <p class="sample" id="ejnote" hidden>Hay datos de ejemplo cargados. Podés borrarlos en Ajustes.</p>
+  </div>
+ </div>
+</section>
+
+<section class="v" id="v-plantas">
+ <div class="vtop"><h2>Plantas</h2><span class="sp"></span><button class="btn p" id="addP">+ Nueva planta</button></div>
+ <style>.filt{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:8px;margin-bottom:12px}@media(max-width:700px){.filt{grid-template-columns:1fr 1fr}.filt input{grid-column:1/-1}}.th{width:46px;height:46px;border-radius:10px;object-fit:cover;background:var(--soft);display:block}.sum{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}</style>
+ <div class="filt">
+  <input id="pq" type="search" placeholder="Buscar por especie, variedad, origen o código" aria-label="Buscar plantas">
+  <select id="pt" aria-label="Tipo"><option value="">Todos los tipos</option><option value="frutal">Frutales</option><option value="suculenta">Suculentas</option></select>
+  <select id="pe" aria-label="Estado"><option value="">Todos los estados</option><option value="disponible">Disponible</option><option value="reservada">Reservada</option><option value="vendida">Vendida</option><option value="baja">Baja</option></select>
+  <select id="ps" aria-label="Sector"></select>
+ </div>
+ <div class="sum" id="psum"></div>
+ <div class="scroll"><table class="stack"><thead><tr><th></th><th>Código</th><th>Especie</th><th>Origen</th><th>Ubicación</th><th>Maceta</th><th>Precio</th><th>Estado</th></tr></thead><tbody id="ptb"></tbody></table></div>
+</section>
+
+<section class="v" id="v-finanzas">
+ <style>
+ .per{margin-bottom:14px}
+ .fk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:16px}
+ @media(max-width:900px){.fk{grid-template-columns:repeat(2,minmax(0,1fr))}.fk .kpi:first-child{grid-column:1/-1}}
+ .fgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+ @media(max-width:900px){.fgrid{grid-template-columns:minmax(0,1fr)}}
+ .cols{display:flex;align-items:end;gap:6px;height:200px;padding-top:10px}
+ .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}
+ .col .bars{flex:1;width:100%;display:flex;align-items:end;gap:2px;justify-content:center}
+ .col .bars i{width:42%;max-width:16px;border-radius:4px 4px 0 0;min-height:2px}
+ .col small{font-size:12px;color:var(--muted)}
+ .hb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:15px;margin-bottom:8px}
+ .hb .bar{grid-column:1/-1;height:8px;background:var(--soft);border-radius:4px}
+ .hb .bar i{display:block;height:100%;border-radius:4px;background:var(--acc)}
+ .neg{color:var(--sold)}.pos{color:var(--ok)}
+ </style>
+ <div class="vtop"><h2 id="ftit">Finanzas</h2><span class="sp"></span><button class="btn" id="cierre">Cierre de caja</button><button class="btn" id="addG">+ Gasto</button><button class="btn p" id="addV">+ Venta</button></div>
+ <div class="chips per" id="per" style="display:inline-flex"><button data-p="mes" class="on">Este mes</button><button data-p="mesant">Mes pasado</button><button data-p="anio">Este año</button><button data-p="12m">12 meses</button><button data-p="todo">Todo</button></div>
+ <div class="fk" id="fk"></div>
+ <div class="fgrid">
+  <div class="box"><h3>Ventas y gastos por mes <span class="key" style="position:static;border:0;padding:0;background:none"><span><i class="dot" style="background:var(--ok)"></i>Ventas</span><span><i class="dot" style="background:var(--acc)"></i>Gastos</span></span></h3><div class="cols" id="fch"></div></div>
+  <div class="box"><h3>Gastos por categoría</h3><div id="fcat"></div></div>
+ </div>
+ <div class="fgrid">
+  <div class="box"><h3>Movimientos <select id="ft" style="width:auto;min-height:36px;padding:4px 8px"><option value="">Todos</option><option value="ingreso">Ingresos</option><option value="gasto">Gastos</option></select></h3><div class="scroll"><table class="stack"><thead><tr><th>Fecha</th><th>Detalle</th><th>Pago</th><th style="text-align:right">Monto</th></tr></thead><tbody id="ftb"></tbody></table></div></div>
+  <div class="box"><h3>Más vendidas</h3><div id="ftop"></div><h3 style="margin-top:16px">Stock</h3><div id="fstock"></div></div>
+ </div>
+</section>
+
+<section class="v" id="v-tareas">
+ <div class="vtop"><h2>Avisos y cuidados</h2><span class="sp"></span><button class="btn p" id="addT">+ Recordatorio</button></div>
+ <style>.tg{margin-bottom:18px}.tg h3{font-size:20px;margin-bottom:6px}.tic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;color:#fff;font-weight:700;font-size:14px}</style>
+ <div id="tlist"></div>
+</section>
+
+<section class="v" id="v-ajustes">
+ <div class="vtop"><h2>Ajustes</h2></div>
+ <style>.ag{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.fr{display:grid;gap:10px}.fr label{display:grid;gap:4px;font-weight:700;font-size:14px}.secrow{display:grid;grid-template-columns:2fr 1.2fr .8fr .8fr auto auto;gap:6px;align-items:center;margin-bottom:6px}.secrow label{display:flex;gap:4px;align-items:center;font-size:13px;font-weight:700}.secrow input[type=checkbox]{width:20px;min-height:20px}@media(max-width:600px){.secrow{grid-template-columns:1fr 1fr;padding-bottom:8px;border-bottom:1px solid var(--line)}}</style>
+ <div class="ag" id="aj"></div>
+</section>
+</main>
+
+<style>
+#ov{position:fixed;inset:0;z-index:50;background:rgba(5,12,8,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto}
+#ov[hidden]{display:none}
+#md{background:var(--bg);border-radius:20px;width:min(760px,100%);padding:20px;box-shadow:0 20px 70px rgba(0,0,0,.4);position:relative}
+#md .x{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:12px;border:0;background:var(--soft);font-size:22px}
+#md h2{font-size:28px;margin:0 50px 4px 0}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.form label{display:grid;gap:4px;font-weight:700;font-size:14px}
+.form .w{grid-column:1/-1}
+@media(max-width:560px){.form{grid-template-columns:minmax(0,1fr)}}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 14px;font-weight:700;min-height:40px;display:flex;gap:6px;align-items:center}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fhead{display:flex;gap:16px;align-items:center;margin-bottom:6px}
+.foto{width:120px;height:120px;border-radius:16px;background:var(--soft);display:grid;place-items:center;overflow:hidden;flex:none;border:1px dashed var(--line);position:relative;cursor:pointer;font-size:13px;color:var(--muted);text-align:center}
+.foto img{width:100%;height:100%;object-fit:cover}
+.foto input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.sub{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.sub h3{font-size:20px;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.items .it{display:grid;grid-template-columns:2fr .7fr .9fr 1fr auto;gap:6px;margin-bottom:6px;align-items:center}
+@media(max-width:560px){.items .it{grid-template-columns:1fr 1fr;padding-bottom:8px;border-bottom:1px solid var(--line)}.items .it>:first-child{grid-column:1/-1}}
+.tot{font:700 28px Fraunces,serif;text-align:right;margin-top:8px}
+.rec{border:1px solid var(--line);border-radius:14px;padding:18px;background:#fff;color:#16201a}
+.rec h3{font-size:22px}
+.rec table td,.rec table th{color:#16201a;border-color:#ddd}
+#toast{position:fixed;z-index:60;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;font-weight:700;max-width:calc(100% - 32px);box-shadow:0 8px 30px rgba(0,0,0,.3)}
+</style>
+<div id="ov" hidden><div id="md" role="dialog" aria-modal="true"><button class="x" id="mx" aria-label="Cerrar">×</button><div id="mc"></div></div></div>
+<div id="toast" hidden role="status"></div>
+<input type="file" id="impf" accept="application/json,.json" hidden>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const hoy=()=>ds(new Date());
+const pd=s=>new Date(s+'T00:00');
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const fmtD=s=>s?pd(s).toLocaleDateString('es-UY',{day:'numeric',month:'short',year:'numeric'}):'';
+const fmtDc=s=>s?pd(s).toLocaleDateString('es-UY',{day:'numeric',month:'short'}):'';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
+const hash=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+
+const EST={disponible:{n:'Disponible',c:'#2e9e5b'},reservada:{n:'Reservada',c:'#d9a400'},vendida:{n:'Vendida',c:'#d6453a'},baja:{n:'Baja',c:'#7d847f'}};
+const CUID=['Riego','Abono','Cura / tratamiento','Poda','Trasplante','Cosecha','Floración','Otro'];
+const CCOL={'Riego':'#2f7fd1','Abono':'#7a5a2b','Cura / tratamiento':'#a33fa8','Poda':'#2e9e5b','Trasplante':'#c4622d','Cosecha':'#f08a24','Floración':'#d6457e','Otro':'#5a6a5f','Venta':'#d6453a'};
+const GCAT=['Sustrato y tierra','Macetas','Abono y fertilizantes','Riego','Compra de plantas y semillas','Curas y fitosanitarios','Envíos y fletes','Personal','Invernadero e infraestructura','Luz y agua','Publicidad','Otro'];
+const ICAT=['Venta de plantas','Venta de fruta','Esquejes y semillas','Otro ingreso'];
+const DEF={nombre:'Mi vivero',moneda:'$',pagos:['Efectivo','Transferencia','Mercado Pago','Tarjeta','Otro'],sectores:[{id:'ext',nombre:'Exterior · frutales',tipo:'frutal',filas:6,cols:10,inv:false},{id:'inv',nombre:'Invernadero · suculentas',tipo:'suculenta',filas:4,cols:8,inv:true}]};
+const S={plantas:[],movs:[],eventos:[],tareas:[],cfg:structuredClone(DEF)};
+const COLS=['plantas','movs','eventos','tareas'];
+let db=null,assets=null,downloads=null,mode='init';
+
+const M=n=>`${S.cfg.moneda||'$'} ${Math.round(n||0).toLocaleString('es-UY')}`;
+const secN=id=>S.cfg.sectores.find(s=>s.id===id)?.nombre||'Sin ubicar';
+const ubic=p=>p.sector&&S.cfg.sectores.some(s=>s.id===p.sector)?`${secN(p.sector).split('·')[0].trim()} · fila ${p.fila} · ${p.pos}`:'Sin ubicar';
+const fotoUrl=o=>o?.fotoId&&/^[\w-]+$/.test(o.fotoId)?'/_blob/'+o.fotoId:(typeof o?.foto==='string'&&o.foto.startsWith('data:image/')?o.foto:'');
+const activa=p=>p.estado==='disponible'||p.estado==='reservada';
+
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3200)}
+
+/* ---------- almacenamiento ---------- */
+const LK='vivero-local-v1';
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}}
+function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LK)||'null');if(o){COLS.forEach(c=>S[c]=Array.isArray(o[c])?o[c]:[]);S.cfg={...DEF,...(o.cfg||{})}}}catch(e){}}
+function up(col,o){const a=S[col],i=a.findIndex(x=>x.id===o.id);if(i<0)a.push(o);else a[i]=o}
+async function save(col,o){
+ up(col,o);render();
+ if(mode==='db'){const d={...o};delete d.id;try{await db.doc(col+'/'+o.id).set(d)}catch(e){toast('No se pudo guardar: '+(e.message||e))}}
+ else saveLocal();
+}
+async function del(col,id){
+ S[col]=S[col].filter(x=>x.id!==id);render();
+ if(mode==='db'){try{await db.doc(col+'/'+id).delete()}catch(e){toast('No se pudo borrar')}}else saveLocal();
+}
+async function saveCfg(){
+ render();paintHeader();
+ if(mode==='db'){try{await db.doc('ajustes/general').set(JSON.parse(JSON.stringify(S.cfg)))}catch(e){toast('No se pudieron guardar los ajustes')}}else saveLocal();
+}
+function goLocal(){if(mode==='db')return;mode='local';loadLocal();$('#sync').textContent='Guardado en este navegador';render()}
+async function init(){
+ const to=setTimeout(goLocal,10000);
+ try{
+  const d=window.claude?.use?await window.claude.use('db'):null;
+  window.claude?.use?.('assets').then(a=>{assets=a}).catch(()=>{});
+  window.claude?.use?.('downloads').then(a=>{downloads=a}).catch(()=>{});
+  if(!d){clearTimeout(to);goLocal();return}
+  db=d;mode='db';
+  let n=0;const ready=()=>{if(++n>=COLS.length){clearTimeout(to);$('#sync').textContent='Guardado en la nube'}};
+  COLS.forEach(c=>db.collection(c).onSnapshot(snap=>{S[c]=snap.docs.map(x=>({...x.data(),id:x.id??x.ref?.id}));if(!snap.metadata?.fromCache)ready();render()},e=>{$('#sync').textContent='Sin conexión'}));
+  db.doc('ajustes/general').onSnapshot(s=>{if(s.exists){S.cfg={...DEF,...s.data()};paintHeader();render();if(cur==='ajustes'&&!$('#v-ajustes').contains(document.activeElement))renderAj()}},()=>{});
+ }catch(e){clearTimeout(to);goLocal()}
+}
+
+/* ---------- rutas ---------- */
+let cur='vivero';
+function route(){
+ const h=location.hash.slice(1);cur=['vivero','plantas','finanzas','tareas','ajustes'].includes(h)?h:'vivero';
+ $$('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+cur));
+ $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===cur));
+ if(cur==='ajustes')renderAj();
+ render();
+}
+function paintHeader(){
+ $('#nombre').textContent=S.cfg.nombre||'Mi vivero';document.title=S.cfg.nombre||'Mi vivero';
+ const u=S.cfg.logoId&&/^[\w-]+$/.test(S.cfg.logoId)?'/_blob/'+S.cfg.logoId:(S.cfg.logo?.startsWith?.('data:image/')?S.cfg.logo:'');
+ $('#logo').innerHTML=u?`<img src="${esc(u)}" alt="">`:'';
+}
+function render(){
+ const dn=dueTasks().length;$('#nb').textContent=dn||'';
+ if(cur==='vivero'){drawSoon();renderSide()}
+ if(cur==='plantas')renderPl();
+ if(cur==='finanzas')renderFin();
+ if(cur==='tareas')renderT();
+}
+
+/* ---------- avisos ---------- */
+const aplica=(t,p)=>t.alcance==='todo'||(t.alcance==='sector'&&t.sector===p.sector)||(t.alcance==='fila'&&t.sector===p.sector&&+t.fila===+p.fila)||(t.alcance==='planta'&&t.plantaId===p.id);
+const dueTasks=()=>S.tareas.filter(t=>!t.hecha&&t.fecha&&t.fecha<=hoy());
+function dueSet(){const s=new Set(),d=dueTasks();S.plantas.forEach(p=>{if(activa(p)&&d.some(t=>aplica(t,p)))s.add(p.id)});return s}
+const alcTxt=t=>t.alcance==='todo'?'Todo el vivero':t.alcance==='sector'?secN(t.sector):t.alcance==='fila'?`${secN(t.sector)} · fila ${t.fila}`:(()=>{const p=S.plantas.find(x=>x.id===t.plantaId);return p?`${p.codigo} · ${p.especie}`:'Planta borrada'})();
+
+/* ---------- vista 3D ---------- */
+const cv=$('#iso'),cx=cv.getContext('2d');
+const V={zoom:1,px:0,py:0,rot:0,sel:null,f:'todo',q:'',fitted:false};
+let E={L:[],W:1,H:1},hits=[],raf=0;
+const drawSoon=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+function ext(){let ox=0,W=0,H=0;const L=S.cfg.sectores.map(s=>{const o={...s,filas:Math.max(1,+s.filas||1),cols:Math.max(1,+s.cols||1),ox};ox+=o.cols+2;W=Math.max(W,o.ox+o.cols);H=Math.max(H,o.filas);return o});return{L,W,H}}
+function P(x,y,z=0){const{W,H}=E;let rx=x,ry=y;if(V.rot===1){rx=H-y;ry=x}else if(V.rot===2){rx=W-x;ry=H-y}else if(V.rot===3){rx=y;ry=W-x}return[(rx-ry)*32*V.zoom+V.px,(rx+ry)*16*V.zoom-z*V.zoom+V.py,rx+ry]}
+function fit(w,h){
+ V.zoom=1;V.px=0;V.py=0;let a=1e9,b=-1e9,c=1e9,d=-1e9;
+ E.L.forEach(s=>[[s.ox,0],[s.ox+s.cols,0],[s.ox,s.filas],[s.ox+s.cols,s.filas]].forEach(([x,y])=>{const[p,q]=P(x,y);a=Math.min(a,p);b=Math.max(b,p);c=Math.min(c,q);d=Math.max(d,q)}));
+ V.zoom=Math.max(.35,Math.min(2.6,(w-40)/(b-a),(h-150)/(d-c)));
+ V.px=0;V.py=0;a=1e9;b=-1e9;c=1e9;d=-1e9;
+ E.L.forEach(s=>[[s.ox,0],[s.ox+s.cols,0],[s.ox,s.filas],[s.ox+s.cols,s.filas]].forEach(([x,y])=>{const[p,q]=P(x,y);a=Math.min(a,p);b=Math.max(b,p);c=Math.min(c,q);d=Math.max(d,q)}));
+ V.px=(w-(a+b))/2;V.py=(h-(c+d))/2+40;
+}
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+function poly(pts,fill,stroke,lw=1){cx.beginPath();pts.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));cx.closePath();if(fill){cx.fillStyle=fill;cx.fill()}if(stroke){cx.strokeStyle=stroke;cx.lineWidth=lw;cx.stroke()}}
+function ell(x,y,rx,ry,fill){cx.beginPath();cx.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,0,Math.PI*2);cx.fillStyle=fill;cx.fill()}
+const FRU=[['mango','#f2a024'],['jabotica','#2b1a33'],['pitanga','#d6312b'],['feijoa','#6f9a3a'],['lich','#d84a5a'],['carambola','#f0c419'],['guayab','#d7d04a'],['pitahaya','#d6286f'],['maracuy','#5b2a6b'],['kumquat','#f28c1b'],['granad','#b3202f'],['higo','#5d2c4f'],['níspero','#f0a030'],['nispero','#f0a030'],['chirimoya','#8fb04a'],['palta','#3f5f2a'],['banan','#f2d22e'],['papaya','#f08a24'],['mangost','#4a1f3a'],['longan','#c9a46a'],['uvaia','#f5b82e'],['grumixama','#3a1830'],['cereza','#b01e2e'],['araz','#e8c33a'],['araç','#e8c33a'],['tamarillo','#c0392b'],['zapote','#3b2a1e'],['asimina','#b8c45a'],['limón','#f2e03a'],['limon','#f2e03a'],['naranj','#f28c1b'],['mandarin','#f39c12'],['kiwi','#8a6a3a'],['acerola','#d62d2d'],['jambo','#c2185b'],['sapot','#8d5a3b']];
+const fruitC=p=>{const e=(p.especie||'').toLowerCase();for(const[k,c]of FRU)if(e.includes(k))return c;return `hsl(${hash(e)%360},70%,50%)`};
+const SUC=['#7fb59a','#9cc3b5','#b6a7c9','#88a86b','#c99aa5','#6f9fb0','#a8b86b'];
+function slotMap(){const m={};S.plantas.forEach(p=>{if(!p.sector)return;const k=p.sector+'|'+p.fila+'|'+p.pos,o=m[k];if(!o||(activa(p)&&!activa(o))||(!activa(o)&&!activa(p)&&(p.ingreso||'')>(o.ingreso||'')))m[k]=p});return m}
+function pasa(p,due){const q=V.q.trim().toLowerCase();if(q&&!`${p.especie} ${p.variedad} ${p.codigo} ${p.origen}`.toLowerCase().includes(q))return false;if(V.f==='frutal'||V.f==='suculenta')return p.tipo===V.f;if(V.f==='disponible')return p.estado==='disponible';if(V.f==='aviso')return due.has(p.id);return true}
+function draw(){
+ const r=cv.getBoundingClientRect(),dp=devicePixelRatio||1;if(!r.width)return;
+ const W=Math.round(r.width*dp),H=Math.round(r.height*dp);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+ cx.setTransform(dp,0,0,dp,0,0);E=ext();if(!V.fitted){fit(r.width,r.height);V.fitted=true}
+ const dk=dark(),g=cx.createLinearGradient(0,0,0,r.height);g.addColorStop(0,dk?'#13241a':'#dcebd8');g.addColorStop(1,dk?'#0b130e':'#f6faf3');cx.fillStyle=g;cx.fillRect(0,0,r.width,r.height);
+ hits=[];const due=dueSet(),occ=slotMap();
+ E.L.forEach(s=>{
+  const c=[[s.ox-.4,-.4],[s.ox+s.cols+.4,-.4],[s.ox+s.cols+.4,s.filas+.4],[s.ox-.4,s.filas+.4]];
+  const top=c.map(([x,y])=>P(x,y,0)),bot=c.map(([x,y])=>P(x,y,-12));
+  for(let i=0;i<4;i++){const j=(i+1)%4;poly([top[i],top[j],bot[j],bot[i]],s.inv?(dk?'#4a4a44':'#9c978b'):(dk?'#3a2a1c':'#7b5a3a'))}
+  poly(top,s.inv?(dk?'#5d5d56':'#d8d4c8'):(dk?'#3f5f35':'#79a85e'));
+  const ic=[[s.ox-.1,-.1],[s.ox+s.cols+.1,-.1],[s.ox+s.cols+.1,s.filas+.1],[s.ox-.1,s.filas+.1]].map(([x,y])=>P(x,y,0));
+  poly(ic,s.inv?(dk?'#6b6a62':'#e6e2d7'):(dk?'#6a5a44':'#c9b48e'));
+  for(let f=0;f<s.filas;f++)for(let p=0;p<s.cols;p++){const x=s.ox+p,y=f;poly([P(x+.08,y+.08),P(x+.92,y+.08),P(x+.92,y+.92),P(x+.08,y+.92)].map(a=>[a[0],a[1]]),null,dk?'rgba(255,255,255,.08)':'rgba(60,40,20,.14)')}
+ });
+ const items=[];E.L.forEach(s=>{for(let f=1;f<=s.filas;f++)for(let p=1;p<=s.cols;p++){const[sx,sy,dep]=P(s.ox+p-.5,f-.5);items.push({s,f,p,sx,sy,dep,pl:occ[s.id+'|'+f+'|'+p]})}});
+ items.sort((a,b)=>a.dep-b.dep);
+ items.forEach(it=>{if(it.pl)drawPlant(it,due);else hits.push({slot:it,sx:it.sx,sy:it.sy,r:15*V.zoom})});
+ E.L.filter(s=>s.inv).forEach(drawGH);
+ E.L.forEach(s=>{const mids=[[s.ox+s.cols/2,-1],[s.ox+s.cols/2,s.filas+1],[s.ox-1,s.filas/2],[s.ox+s.cols+1,s.filas/2]].map(([x,y])=>P(x,y));const m=mids.reduce((a,b)=>b[1]>a[1]?b:a);
+  cx.font=`700 ${Math.max(12,Math.min(16,13*V.zoom))}px "Nunito Sans",sans-serif`;cx.textAlign='center';const t=s.nombre||'Sector',w=cx.measureText(t).width+18;
+  cx.fillStyle=dk?'rgba(10,20,14,.85)':'rgba(255,255,255,.9)';cx.beginPath();cx.roundRect(m[0]-w/2,m[1]+2,w,24,12);cx.fill();cx.fillStyle=dk?'#e7eee8':'#16201a';cx.fillText(t,m[0],m[1]+19);
+  const sd=dueTasks().filter(t=>t.alcance==='sector'&&t.sector===s.id||t.alcance==='todo').length;if(sd){ell(m[0]+w/2-2,m[1]+4,8,8,'#f08a24');cx.fillStyle='#2a1300';cx.font='700 11px sans-serif';cx.fillText(sd,m[0]+w/2-2,m[1]+8)}
+ });
+ cx.textAlign='start';
+}
+function drawGH(s){
+ const x0=s.ox-.4,x1=s.ox+s.cols+.4,y0=-.4,y1=s.filas+.4,h=62,rh=92,ym=(y0+y1)/2;const st='rgba(255,255,255,.55)',gl='rgba(190,225,240,.13)';
+ const c=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+ for(let i=0;i<4;i++){const j=(i+1)%4;poly([P(...c[i],0),P(...c[j],0),P(...c[j],h),P(...c[i],h)].map(a=>[a[0],a[1]]),gl,st,1)}
+ const A=P(x0,ym,rh),B=P(x1,ym,rh);
+ poly([P(x0,y0,h),P(x1,y0,h),B,A].map(a=>[a[0],a[1]]),'rgba(200,232,245,.16)',st,1.2);
+ poly([P(x0,y1,h),P(x1,y1,h),B,A].map(a=>[a[0],a[1]]),'rgba(200,232,245,.16)',st,1.2);
+ poly([P(x0,y0,h),P(x0,y1,h),A].map(a=>[a[0],a[1]]),gl,st,1);poly([P(x1,y0,h),P(x1,y1,h),B].map(a=>[a[0],a[1]]),gl,st,1);
+ cx.strokeStyle='rgba(255,255,255,.32)';cx.lineWidth=1;for(let x=x0+2;x<x1;x+=2){[[x,y0],[x,y1]].forEach(([a,b])=>{const p=P(a,b,0),q=P(a,b,h),r=P(a,ym,rh);cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(q[0],q[1]);cx.lineTo(r[0],r[1]);cx.stroke()})}
+}
+function drawPlant(it,due){
+ const p=it.pl,z=V.zoom,suc=p.tipo==='suculenta',k=z*(suc?.62+Math.min(num(p.maceta)||1,10)/10*.3:.78+Math.min(num(p.maceta)||10,60)/60*.55);
+ const ok=pasa(p,due);cx.globalAlpha=ok?(activa(p)?1:.6):.16;
+ const{sx,sy}=it,rw=8*k,rb=rw*.72,ph=11*k,rh=rw/2;
+ ell(sx,sy+1,rw+5*z,(rw+5*z)/2,(EST[p.estado]||EST.disponible).c);
+ if(V.sel===p.id){cx.beginPath();cx.ellipse(sx,sy+1,rw+9*z,(rw+9*z)/2,0,0,Math.PI*2);cx.strokeStyle='#fff';cx.lineWidth=2.5;cx.setLineDash([5,4]);cx.stroke();cx.setLineDash([])}
+ const c1=suc?'#e3ddd0':'#cf6a32',c2=suc?'#a59d8e':'#8f431c';
+ ell(sx,sy,rb,rb/2,c2);
+ const gr=cx.createLinearGradient(sx-rw,0,sx+rw,0);gr.addColorStop(0,c1);gr.addColorStop(1,c2);
+ poly([[sx-rb,sy],[sx-rw,sy-ph],[sx+rw,sy-ph],[sx+rb,sy]],gr);
+ ell(sx,sy-ph,rw,rh,c1);ell(sx,sy-ph,rw*.8,rh*.8,'#3b2a1e');
+ let topY;
+ if(!suc){
+  const tY=sy-ph-18*k;cx.strokeStyle='#5b3a22';cx.lineWidth=Math.max(1.5,2.2*k);cx.beginPath();cx.moveTo(sx,sy-ph);cx.lineTo(sx,tY+4*k);cx.stroke();
+  const hu=95+hash(p.especie)%45,cy=tY-4*k;
+  if(p.estado!=='baja'){
+   ell(sx-5*k,cy+3*k,8.5*k,8*k,`hsl(${hu},45%,27%)`);ell(sx+5*k,cy+2*k,8.5*k,8*k,`hsl(${hu},45%,33%)`);ell(sx,cy-4*k,9*k,8.5*k,`hsl(${hu},48%,39%)`);ell(sx-2*k,cy-7*k,4*k,3*k,`hsl(${hu},50%,48%)`);
+   const fc=fruitC(p);[[-6,3],[4,6],[2,-6],[8,-1],[-3,8]].slice(0,3+hash(p.id)%3).forEach(([a,b])=>ell(sx+a*k,cy+b*k,1.9*k,1.9*k,fc));
+  }
+  topY=cy-14*k;
+ }else{
+  const col=SUC[hash(p.especie)%SUC.length];cx.save();cx.translate(sx,sy-ph-1.5*k);cx.scale(1,.58);
+  for(let i=0;i<10;i++){cx.save();cx.rotate(i/10*Math.PI*2);cx.beginPath();cx.ellipse(5.5*k,0,5.2*k,2.3*k,0,0,Math.PI*2);cx.fillStyle=col;cx.fill();cx.strokeStyle='rgba(0,0,0,.18)';cx.lineWidth=.6;cx.stroke();cx.restore()}
+  for(let i=0;i<7;i++){cx.save();cx.rotate(i/7*Math.PI*2+.3);cx.beginPath();cx.ellipse(3*k,0,3.2*k,1.6*k,0,0,Math.PI*2);cx.fillStyle=col;cx.fill();cx.fillStyle='rgba(255,255,255,.25)';cx.fill();cx.restore()}
+  cx.restore();topY=sy-ph-9*k;
+ }
+ if(due.has(p.id)){ell(sx+6*k,topY-2*z,6.5*z,6.5*z,'#f08a24');cx.fillStyle='#2a1300';cx.font=`800 ${9*z}px sans-serif`;cx.textAlign='center';cx.fillText('!',sx+6*k,topY+1.3*z);cx.textAlign='start'}
+ cx.globalAlpha=1;
+ hits.push({id:p.id,sx,sy:(sy+topY)/2,r:Math.max(16*k,13*z,12),ry:(sy-topY)/2+6*z});
+}
+function hitAt(x,y){for(let i=hits.length-1;i>=0;i--){const h=hits[i],dx=(x-h.sx)/h.r,dy=(y-h.sy)/(h.ry||h.r);if(dx*dx+dy*dy<=1)return h}return null}
+const pts=new Map();let moved=false,pin=null,last=null;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.offsetX,y:e.offsetY});moved=false;last={x:e.offsetX,y:e.offsetY};if(pts.size===2){const[a,b]=[...pts.values()];pin={d:Math.hypot(a.x-b.x,a.y-b.y),z:V.zoom}}cv.classList.add('drag')});
+cv.addEventListener('pointermove',e=>{
+ if(pts.has(e.pointerId)){
+  const pr=pts.get(e.pointerId);pts.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
+  if(pts.size===1){V.px+=e.offsetX-pr.x;V.py+=e.offsetY-pr.y;if(Math.hypot(e.offsetX-last.x,e.offsetY-last.y)>6)moved=true;drawSoon()}
+  else if(pts.size===2&&pin){moved=true;const[a,b]=[...pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y);zoomAt((a.x+b.x)/2,(a.y+b.y)/2,pin.z*d/pin.d/V.zoom)}
+  $('#tip').hidden=true;return}
+ const h=hitAt(e.offsetX,e.offsetY),tp=$('#tip');
+ if(h){const p=h.id?S.plantas.find(x=>x.id===h.id):null;tp.textContent=p?`${p.codigo||''} · ${p.especie}${p.variedad?' '+p.variedad:''}`:`Lugar libre · fila ${h.slot.f}, ${h.slot.p}`;tp.style.left=e.offsetX+'px';tp.style.top=e.offsetY+'px';tp.hidden=false;cv.style.cursor='pointer'}else{tp.hidden=true;cv.style.cursor=''}
+});
+const endP=e=>{if(!pts.has(e.pointerId))return;const one=pts.size===1;pts.delete(e.pointerId);if(pts.size<2)pin=null;cv.classList.remove('drag');
+ if(one&&!moved&&e.type==='pointerup'){const h=hitAt(e.offsetX,e.offsetY);if(h?.id){V.sel=h.id;drawSoon();ficha(h.id)}else if(h?.slot){const s=h.slot;formPlanta(null,{sector:s.s.id,fila:s.f,pos:s.p,tipo:s.s.tipo})}}};
+cv.addEventListener('pointerup',endP);cv.addEventListener('pointercancel',endP);
+cv.addEventListener('pointerleave',()=>{$('#tip').hidden=true});
+function zoomAt(x,y,f){const nz=Math.max(.3,Math.min(5,V.zoom*f));f=nz/V.zoom;V.px=x-(x-V.px)*f;V.py=y-(y-V.py)*f;V.zoom=nz;drawSoon()}
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.offsetX,e.offsetY,e.deltaY<0?1.12:1/1.12)},{passive:false});
+$('#zin').onclick=()=>zoomAt(cv.clientWidth/2,cv.clientHeight/2,1.25);
+$('#zout').onclick=()=>zoomAt(cv.clientWidth/2,cv.clientHeight/2,.8);
+$('#zrot').onclick=()=>{V.rot=(V.rot+1)%4;V.fitted=false;drawSoon()};
+$('#zfit').onclick=()=>{V.fitted=false;drawSoon()};
+$('#fchips').onclick=e=>{const b=e.target.closest('button');if(!b)return;V.f=b.dataset.f;$$('#fchips button').forEach(x=>x.classList.toggle('on',x===b));drawSoon()};
+$('#q').oninput=e=>{V.q=e.target.value;drawSoon()};
+const ro=new ResizeObserver(()=>drawSoon());ro.observe(cv);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',drawSoon);
+const tho=new MutationObserver(drawSoon);tho.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+function renderSide(){
+ const act=S.plantas.filter(activa),fr=act.filter(p=>p.tipo==='frutal').length,mes=hoy().slice(0,7);
+ const vm=S.movs.filter(m=>m.tipo==='ingreso'&&(m.fecha||'').startsWith(mes)).reduce((a,m)=>a+num(m.monto),0);
+ const gm=S.movs.filter(m=>m.tipo==='gasto'&&(m.fecha||'').startsWith(mes)).reduce((a,m)=>a+num(m.monto),0);
+ $('#skpi').innerHTML=`<div class="kpi big"><small>Resultado de este mes</small><strong>${esc(M(vm-gm))}</strong></div>
+ <div class="kpi"><small>Frutales en maceta</small><strong>${fr}</strong></div><div class="kpi"><small>Suculentas</small><strong>${act.length-fr}</strong></div>
+ <div class="kpi"><small>Ventas del mes</small><strong>${esc(M(vm))}</strong></div><div class="kpi"><small>Valor del stock</small><strong>${esc(M(act.reduce((a,p)=>a+num(p.precio),0)))}</strong></div>`;
+ const d=dueTasks().sort((a,b)=>a.fecha<b.fecha?-1:1).slice(0,5);
+ $('#shoy').innerHTML=d.length?d.map(t=>`<div class="li"><span class="dot" style="background:${CCOL[t.tipo]||'#888'}"></span><div class="t"><b>${esc(t.tipo)}</b><span>${esc(alcTxt(t))}${t.fecha<hoy()?' · atrasado':''}</span></div><button class="btn s" data-done="${esc(t.id)}">Hecho</button></div>`).join(''):'<div class="empty">Nada pendiente para hoy.</div>';
+ const by={};act.forEach(p=>{const k=p.especie||'Sin nombre';by[k]=by[k]||{n:0,t:p.tipo,o:p.origen};by[k].n++});
+ const ar=Object.entries(by).sort((a,b)=>b[1].n-a[1].n).slice(0,7);
+ $('#sesp').innerHTML=ar.length?ar.map(([k,v])=>`<div class="li"><span class="dot" style="background:${v.t==='suculenta'?SUC[hash(k)%SUC.length]:fruitC({especie:k})}"></span><div class="t"><b>${esc(k)}</b><span>${esc(v.o||'')}</span></div><strong>${v.n}</strong></div>`).join(''):'<div class="empty">Tocá un lugar libre del vivero para cargar tu primera planta.</div>';
+ $('#ejnote').hidden=!S.plantas.some(p=>p.ejemplo);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-done]');if(b)hecha(b.dataset.done)});
+
+/* ---------- modal ---------- */
+let onClose=null;
+function openM(html,after){$('#mc').innerHTML=html;$('#ov').hidden=false;document.body.style.overflow='hidden';after&&after($('#mc'));setTimeout(()=>$('#mc').querySelector('h2')?.focus?.(),0)}
+function closeM(){$('#ov').hidden=true;document.body.style.overflow='';V.sel=null;drawSoon();onClose&&onClose();onClose=null}
+$('#mx').onclick=closeM;$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeM()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeM()});
+function ask(msg,ok='Sí, seguir'){return new Promise(res=>{openM(`<h2>¿Seguro?</h2><p>${esc(msg)}</p><div class="acts"><button class="btn d" id="ay">${esc(ok)}</button><button class="btn" id="an">Cancelar</button></div>`,m=>{m.querySelector('#ay').onclick=()=>{onClose=null;closeM();res(true)};m.querySelector('#an').onclick=()=>{onClose=null;closeM();res(false)};onClose=()=>res(false)})})}
+const opt=(arr,v)=>arr.map(o=>{const[val,lab]=Array.isArray(o)?o:[o,o];return `<option value="${esc(val)}"${String(val)===String(v??'')?' selected':''}>${esc(lab)}</option>`}).join('');
+const fd=m=>Object.fromEntries([...m.querySelectorAll('[name]')].map(i=>[i.name,i.type==='checkbox'?i.checked:i.value]));
+
+async function imgBlob(file,max,q){const url=URL.createObjectURL(file);try{const im=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=url});const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return{blob:await new Promise(r=>c.toBlob(r,'image/jpeg',q)),data:c.toDataURL('image/jpeg',q)}}finally{URL.revokeObjectURL(url)}}
+async function subirFoto(file){
+ if(assets){try{const{blob}=await imgBlob(file,1100,.84);const r=await assets.upload(blob);return{fotoId:r.id,foto:''}}catch(e){}}
+ const{data}=await imgBlob(file,380,.72);return{foto:data,fotoId:''};
+}
+
+/* ---------- plantas ---------- */
+function nextCode(tipo,n=0){const pre=tipo==='suculenta'?'S':'F';let mx=0;S.plantas.forEach(p=>{const m=String(p.codigo||'').match(new RegExp('^'+pre+'-(\\d+)$'));if(m)mx=Math.max(mx,+m[1])});return `${pre}-${String(mx+1+n).padStart(3,'0')}`}
+function freeSlots(sec,f0,p0){const s=S.cfg.sectores.find(x=>x.id===sec);if(!s)return[];const occ=slotMap(),out=[];for(let f=1;f<=s.filas;f++)for(let p=1;p<=s.cols;p++){if(f<f0||(f===f0&&p<p0))continue;const o=occ[sec+'|'+f+'|'+p];if(!o||!activa(o))out.push([f,p])}return out}
+function formPlanta(p,pre={}){
+ const n=!p;p=p||{id:uid(),estado:'disponible',ingreso:hoy(),tipo:pre.tipo||'frutal',sector:pre.sector||'',fila:pre.fila||1,pos:pre.pos||1,maceta:''};
+ const especies=[...new Set(S.plantas.map(x=>x.especie).filter(Boolean))].sort();
+ openM(`<h2>${n?'Nueva planta':'Editar planta'}</h2>${pre.sector?`<p class="muted">${esc(secN(pre.sector))} · fila ${pre.fila}, lugar ${pre.pos}</p>`:''}
+ <div class="fhead"><label class="foto" id="fo">${fotoUrl(p)?`<img src="${esc(fotoUrl(p))}" alt="">`:'Agregar foto'}<input type="file" accept="image/*" id="fofile" aria-label="Foto de la planta"></label><div class="muted" style="font-size:14px">La foto es opcional. Se guarda junto a la ficha.</div></div>
+ <div class="form">
+  <label>Tipo<select name="tipo">${opt([['frutal','Frutal'],['suculenta','Suculenta']],p.tipo)}</select></label>
+  <label>Código<input name="codigo" value="${esc(p.codigo||nextCode(p.tipo))}"></label>
+  <label>Especie<input name="especie" list="dlesp" required value="${esc(p.especie||'')}" placeholder="Jaboticaba"><datalist id="dlesp">${especies.map(e=>`<option value="${esc(e)}">`).join('')}</datalist></label>
+  <label>Variedad<input name="variedad" value="${esc(p.variedad||'')}" placeholder="Sabará"></label>
+  <label>Nombre científico<input name="cientifico" value="${esc(p.cientifico||'')}"></label>
+  <label>Origen<input name="origen" value="${esc(p.origen||'')}" placeholder="Brasil"></label>
+  <label>Propagación<select name="prop">${opt(['','Semilla','Injerto','Esqueje','Acodo','Hijuelo','Hoja'],p.prop)}</select></label>
+  <label>Maceta (litros)<input name="maceta" inputmode="decimal" value="${esc(p.maceta||'')}"></label>
+  <label>Ingreso<input type="date" name="ingreso" value="${esc(p.ingreso||'')}"></label>
+  <label>Estado<select name="estado">${opt(Object.entries(EST).map(([k,v])=>[k,v.n]),p.estado)}</select></label>
+  <label>Costo<input name="costo" inputmode="decimal" value="${esc(p.costo||'')}"></label>
+  <label>Precio de venta<input name="precio" inputmode="decimal" value="${esc(p.precio||'')}"></label>
+  <label>Sector<select name="sector">${opt([['','Sin ubicar'],...S.cfg.sectores.map(s=>[s.id,s.nombre])],p.sector)}</select></label>
+  <label>Fila<input name="fila" type="number" min="1" value="${esc(p.fila||1)}"></label>
+  <label>Lugar en la fila<input name="pos" type="number" min="1" value="${esc(p.pos||1)}"></label>
+  ${n?`<label>Cantidad<input name="cant" type="number" min="1" max="200" value="1"></label>`:''}
+  <label class="w">Notas<textarea name="notas" placeholder="Altura, si ya fructificó, cuidados especiales…">${esc(p.notas||'')}</textarea></label>
+ </div>
+ ${n?'<p class="muted" style="font-size:14px">Con cantidad mayor a 1 se crean varias plantas iguales en los lugares libres siguientes, con códigos correlativos.</p>':''}
+ <div class="acts"><button class="btn p" id="sv">Guardar</button><button class="btn" id="cn">Cancelar</button></div>`,m=>{
+  let foto={fotoId:p.fotoId||'',foto:p.foto||''};
+  m.querySelector('[name=tipo]').onchange=e=>{if(n)m.querySelector('[name=codigo]').value=nextCode(e.target.value)};
+  const onFoto=async e=>{const f=e.target.files[0];if(!f)return;toast('Subiendo foto…');try{foto=await subirFoto(f);const u=fotoUrl(foto);m.querySelector('#fo').innerHTML=`<img src="${esc(u)}" alt=""><input type="file" accept="image/*" id="fofile" aria-label="Cambiar foto">`;m.querySelector('#fofile').onchange=onFoto}catch(x){toast('No se pudo leer la foto')}};
+  m.querySelector('#fofile').onchange=onFoto;
+  m.querySelector('#cn').onclick=closeM;
+  m.querySelector('#sv').onclick=async()=>{
+   const d=fd(m);if(!d.especie.trim()){toast('Falta la especie');return}
+   const o={...p,...d,...foto,fila:+d.fila||1,pos:+d.pos||1};delete o.cant;
+   const sec=S.cfg.sectores.find(s=>s.id===o.sector);
+   if(sec&&(o.fila>sec.filas||o.pos>sec.cols)){toast(`Ese sector tiene ${sec.filas} filas y ${sec.cols} lugares por fila`);return}
+   const cant=n?Math.max(1,Math.min(200,+d.cant||1)):1;
+   if(o.sector){const occ=slotMap()[o.sector+'|'+o.fila+'|'+o.pos];if(occ&&occ.id!==o.id&&activa(occ)&&activa(o)){toast(`Ese lugar ya lo ocupa ${occ.codigo} · ${occ.especie}`);return}}
+   if(cant===1){if(n)o.creado=Date.now();closeM();await save('plantas',o);toast('Planta guardada');return}
+   const sl=o.sector?freeSlots(o.sector,o.fila,o.pos):[];
+   if(o.sector&&sl.length<cant){toast(`Solo hay ${sl.length} lugares libres desde ahí`);return}
+   closeM();
+   for(let i=0;i<cant;i++){const c={...o,id:uid(),codigo:i===0?o.codigo:nextCode(o.tipo),creado:Date.now()};if(o.sector){c.fila=sl[i][0];c.pos=sl[i][1]}await save('plantas',c)}
+   toast(`${cant} plantas guardadas`);
+  };
+ });
+}
+function histFor(p){
+ const ev=S.eventos.filter(e=>e.plantaId===p.id||(e.alcance&&e.alcance!=='planta'&&aplica(e,p)&&(!p.ingreso||e.fecha>=p.ingreso)));
+ return ev.sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+}
+function waText(p){return `${S.cfg.nombre||'Vivero'}\n${p.especie}${p.variedad?' '+p.variedad:''}${p.cientifico?' ('+p.cientifico+')':''}\nCódigo: ${p.codigo||'-'}\nOrigen: ${p.origen||'-'}\nMaceta: ${p.maceta?p.maceta+' L':'-'}\n${p.precio?'Precio: '+M(num(p.precio)):''}${p.notas?'\n'+p.notas:''}`}
+function ficha(id){
+ const p=S.plantas.find(x=>x.id===id);if(!p)return;
+ const h=histFor(p),ts=S.tareas.filter(t=>!t.hecha&&aplica(t,p)).sort((a,b)=>a.fecha<b.fecha?-1:1);
+ const ventas=S.movs.filter(m=>(m.items||[]).some(i=>i.plantaId===p.id));
+ openM(`<div class="fhead"><div class="foto" style="cursor:default">${fotoUrl(p)?`<img src="${esc(fotoUrl(p))}" alt="">`:`<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 21V11"/><path d="M12 11c0-4 3-7 8-7 0 5-3 7-8 7z"/><path d="M12 14c0-3-2-5-7-5 0 4 2 5 7 5z"/></svg>`}</div>
+  <div><span class="muted" style="font-weight:700">${esc(p.codigo||'')} · ${p.tipo==='suculenta'?'Suculenta':'Frutal'}</span><h2 tabindex="-1">${esc(p.especie)}${p.variedad?` <span style="font-weight:600">${esc(p.variedad)}</span>`:''}</h2>${p.cientifico?`<i class="muted">${esc(p.cientifico)}</i>`:''}</div></div>
+  <div class="seg" id="est" style="margin:10px 0">${Object.entries(EST).map(([k,v])=>`<button data-e="${k}" class="${p.estado===k?'on':''}"><i class="dot" style="background:${v.c}"></i>${v.n}</button>`).join('')}</div>
+  <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+   <div class="kpi"><small>Ubicación</small><b>${esc(ubic(p))}</b></div><div class="kpi"><small>Origen</small><b>${esc(p.origen||'—')}</b></div>
+   <div class="kpi"><small>Maceta</small><b>${p.maceta?esc(p.maceta)+' L':'—'}</b></div><div class="kpi"><small>Ingreso</small><b>${esc(fmtD(p.ingreso)||'—')}</b></div>
+   <div class="kpi"><small>Precio</small><b>${p.precio?esc(M(num(p.precio))):'—'}</b></div><div class="kpi"><small>Costo</small><b>${p.costo?esc(M(num(p.costo))):'—'}</b></div>
+  </div>
+  ${p.prop?`<p class="muted" style="margin:8px 0 0">Propagación: ${esc(p.prop)}</p>`:''}${p.notas?`<p style="white-space:pre-wrap">${esc(p.notas)}</p>`:''}
+  <div class="acts">${activa(p)?'<button class="btn p" id="vd">Vender</button>':''}<button class="btn g" id="cu">Registrar cuidado</button><button class="btn" id="ed">Editar</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(waText(p))}">Enviar por WhatsApp</a>${!activa(p)&&p.sector?'<button class="btn" id="lib">Liberar lugar</button>':''}<button class="btn d" id="bo">Borrar</button></div>
+  <div id="cuf"></div>
+  <div class="sub"><h3>Recordatorios <button class="btn s" id="at">+ Recordatorio</button></h3>${ts.length?`<div class="list">${ts.map(t=>`<div class="li"><span class="dot" style="background:${CCOL[t.tipo]||'#888'}"></span><div class="t"><b>${esc(t.tipo)} · ${esc(fmtDc(t.fecha))}</b><span>${esc(alcTxt(t))}${t.repetir>0?` · cada ${t.repetir} días`:''}</span></div><button class="btn s" data-done="${esc(t.id)}">Hecho</button></div>`).join('')}</div>`:'<div class="empty">Sin recordatorios.</div>'}</div>
+  <div class="sub"><h3>Historial</h3>${h.length||ventas.length?`<div class="list">${[...ventas.map(v=>({fecha:v.fecha,tipo:'Venta',nota:`${v.cliente||''} · recibo ${v.numero||''}`})),...h].sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')).map(e=>`<div class="li"><span class="dot" style="background:${CCOL[e.tipo]||'#888'}"></span><div class="t"><b>${esc(e.tipo)}${e.cantidad?` · ${esc(e.cantidad)}`:''}</b><span>${esc(fmtD(e.fecha))}${e.alcance&&e.alcance!=='planta'?' · '+esc(alcTxt(e)):''}${e.nota?' · '+esc(e.nota):''}</span></div>${e.id?`<button class="btn s d" data-dev="${esc(e.id)}" aria-label="Borrar registro">×</button>`:''}</div>`).join('')}</div>`:'<div class="empty">Todavía no hay registros. Usá «Registrar cuidado» para anotar riegos, abonos, curas o cosechas.</div>'}</div>`,m=>{
+  m.querySelector('#est').onclick=async e=>{const b=e.target.closest('button');if(!b)return;await save('plantas',{...p,estado:b.dataset.e});ficha(id)};
+  m.querySelector('#vd')?.addEventListener('click',()=>formVenta([p.id]));
+  m.querySelector('#ed').onclick=()=>formPlanta(p);
+  m.querySelector('#lib')?.addEventListener('click',async()=>{await save('plantas',{...p,sector:''});ficha(id);toast('Lugar liberado')});
+  m.querySelector('#bo').onclick=async()=>{if(await ask(`Se borra ${p.codigo} · ${p.especie} y no se puede deshacer. Las ventas registradas quedan.`,'Borrar')){await del('plantas',p.id);toast('Planta borrada')}};
+  m.querySelector('#at').onclick=()=>formTarea(null,{alcance:'planta',plantaId:p.id});
+  m.querySelectorAll('[data-dev]').forEach(b=>b.onclick=async()=>{await del('eventos',b.dataset.dev);ficha(id)});
+  m.addEventListener('click',e=>{if(e.target.closest('[data-done]'))setTimeout(()=>ficha(id),50)});
+  m.querySelector('#cu').onclick=()=>{const c=m.querySelector('#cuf');c.innerHTML=`<div class="sub"><h3>Registrar cuidado</h3><div class="form"><label>Tipo<select name="tipo">${opt(CUID)}</select></label><label>Fecha<input type="date" name="fecha" value="${hoy()}"></label><label>Cantidad (opcional)<input name="cantidad" placeholder="2 kg, 10 g de abono…"></label><label>Nota<input name="nota"></label></div><div class="acts"><button class="btn g" id="cus">Guardar registro</button></div></div>`;
+   c.querySelector('#cus').onclick=async()=>{const d=fd(c);await save('eventos',{id:uid(),...d,alcance:'planta',plantaId:p.id});ficha(id);toast('Registro guardado')};c.scrollIntoView({behavior:'smooth',block:'nearest'})};
+ });
+}
+function renderPl(){
+ const ps=$('#ps');if(!ps.dataset.k||ps.dataset.k!==JSON.stringify(S.cfg.sectores)){const v=ps.value;ps.innerHTML=opt([['','Todos los sectores'],...S.cfg.sectores.map(s=>[s.id,s.nombre]),['-','Sin ubicar']],v);ps.dataset.k=JSON.stringify(S.cfg.sectores)}
+ const q=$('#pq').value.trim().toLowerCase(),t=$('#pt').value,e=$('#pe').value,s=ps.value;
+ const l=S.plantas.filter(p=>(!q||`${p.especie} ${p.variedad} ${p.codigo} ${p.origen} ${p.cientifico}`.toLowerCase().includes(q))&&(!t||p.tipo===t)&&(!e||p.estado===e)&&(!s||(s==='-'?!p.sector:p.sector===s))).sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo),'es',{numeric:true}));
+ const c={};l.forEach(p=>c[p.estado]=(c[p.estado]||0)+1);
+ $('#psum').innerHTML=`<span class="pill">${l.length} plantas</span>`+Object.entries(EST).filter(([k])=>c[k]).map(([k,v])=>`<span class="pill"><i class="dot" style="background:${v.c}"></i>${c[k]} ${v.n.toLowerCase()}${c[k]>1&&k!=='baja'?'s':''}</span>`).join('');
+ $('#ptb').innerHTML=l.length?l.map(p=>`<tr class="click" data-id="${esc(p.id)}"><td>${fotoUrl(p)?`<img class="th" src="${esc(fotoUrl(p))}" alt="" loading="lazy">`:`<span class="th" style="display:grid;place-items:center"><i class="dot" style="width:16px;height:16px;background:${p.tipo==='suculenta'?SUC[hash(p.especie)%SUC.length]:fruitC(p)}"></i></span>`}</td><td><b>${esc(p.codigo)}</b></td><td><b>${esc(p.especie)}</b>${p.variedad?` <span class="muted">${esc(p.variedad)}</span>`:''}</td><td>${esc(p.origen)}</td><td>${esc(ubic(p))}</td><td>${p.maceta?esc(p.maceta)+' L':''}</td><td>${p.precio?esc(M(num(p.precio))):''}</td><td><span class="pill"><i class="dot" style="background:${(EST[p.estado]||EST.disponible).c}"></i>${esc((EST[p.estado]||EST.disponible).n)}</span></td></tr>`).join(''):`<tr><td colspan="8" class="empty">No hay plantas con esos filtros.</td></tr>`;
+}
+['#pq','#pt','#pe','#ps'].forEach(s=>$(s).addEventListener('input',renderPl));
+$('#ptb').onclick=e=>{const r=e.target.closest('tr[data-id]');if(r)ficha(r.dataset.id)};
+$('#addP').onclick=()=>formPlanta(null,{});
+
+/* ---------- ventas y gastos ---------- */
+function formVenta(ids=[]){
+ const disp=S.plantas.filter(activa).sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo),'es',{numeric:true}));
+ const rows=ids.length?ids.map(i=>{const p=S.plantas.find(x=>x.id===i);return{plantaId:i,desc:'',cant:1,unidad:'planta',precio:num(p?.precio)}}):[{plantaId:'',desc:'',cant:1,unidad:'planta',precio:''}];
+ const popt=v=>`<option value="">Otro producto…</option>`+disp.map(p=>`<option value="${esc(p.id)}"${p.id===v?' selected':''}>${esc(p.codigo)} · ${esc(p.especie)}${p.variedad?' '+esc(p.variedad):''}</option>`).join('');
+ const row=r=>`<div class="it"><div style="display:grid;gap:4px"><select data-k="plantaId" aria-label="Planta">${popt(r.plantaId)}</select><input data-k="desc" placeholder="Descripción (fruta, esquejes…)" value="${esc(r.desc)}" ${r.plantaId?'hidden':''}></div><input data-k="cant" inputmode="decimal" value="${esc(r.cant)}" aria-label="Cantidad"><select data-k="unidad" aria-label="Unidad">${opt(['planta','kg','cajón','esqueje','bandeja','unidad'],r.unidad)}</select><input data-k="precio" inputmode="decimal" placeholder="Precio unit." value="${esc(r.precio)}" aria-label="Precio unitario"><button class="btn s d" data-rm aria-label="Quitar">×</button></div>`;
+ openM(`<h2>Nueva venta</h2><div class="form"><label>Fecha<input type="date" name="fecha" value="${hoy()}"></label><label>Cliente<input name="cliente" placeholder="Nombre o teléfono"></label><label>Forma de pago<select name="pago">${opt(S.cfg.pagos)}</select></label><label>Categoría<select name="cat">${opt(ICAT)}</select></label></div>
+ <div class="items" id="its">${rows.map(row).join('')}</div><button class="btn s" id="ai">+ Agregar ítem</button>
+ <label style="display:grid;gap:4px;font-weight:700;font-size:14px;margin-top:10px">Nota<input name="nota"></label>
+ <div class="tot" id="tt"></div><div class="acts"><button class="btn p" id="sv">Guardar y ver recibo</button><button class="btn" id="cn">Cancelar</button></div>`,m=>{
+  const its=m.querySelector('#its');
+  const read=()=>[...its.querySelectorAll('.it')].map(r=>Object.fromEntries([...r.querySelectorAll('[data-k]')].map(i=>[i.dataset.k,i.value])));
+  const tot=()=>{const t=read().reduce((a,r)=>a+num(r.cant)*num(r.precio),0);m.querySelector('#tt').textContent='Total '+M(t);return t};
+  its.addEventListener('input',e=>{const r=e.target.closest('.it');if(e.target.dataset.k==='plantaId'){const p=S.plantas.find(x=>x.id===e.target.value);r.querySelector('[data-k=desc]').hidden=!!p;if(p){r.querySelector('[data-k=precio]').value=num(p.precio)||'';r.querySelector('[data-k=cant]').value=1;r.querySelector('[data-k=unidad]').value='planta'}}tot()});
+  its.addEventListener('click',e=>{if(e.target.closest('[data-rm]')&&its.children.length>1){e.target.closest('.it').remove();tot()}});
+  m.querySelector('#ai').onclick=()=>{its.insertAdjacentHTML('beforeend',row({plantaId:'',desc:'',cant:1,unidad:'planta',precio:''}))};
+  m.querySelector('#cn').onclick=closeM;tot();
+  m.querySelector('#sv').onclick=async()=>{
+   const d=fd(m),it=read().filter(r=>r.plantaId||r.desc.trim()).map(r=>{const p=S.plantas.find(x=>x.id===r.plantaId);return{plantaId:r.plantaId||'',desc:p?`${p.codigo} · ${p.especie}${p.variedad?' '+p.variedad:''}`:r.desc.trim(),cant:num(r.cant)||1,unidad:r.unidad,precio:num(r.precio)}});
+   if(!it.length){toast('Agregá al menos un ítem');return}
+   const numero=Math.max(0,...S.movs.map(x=>+x.numero||0))+1;
+   const mv={id:uid(),tipo:'ingreso',fecha:d.fecha||hoy(),cliente:d.cliente,pago:d.pago,cat:d.cat,nota:d.nota,items:it,monto:it.reduce((a,r)=>a+r.cant*r.precio,0),numero,creado:Date.now()};
+   await save('movs',mv);
+   for(const r of it)if(r.plantaId){const p=S.plantas.find(x=>x.id===r.plantaId);if(p)await save('plantas',{...p,estado:'vendida',vendida:mv.fecha})}
+   recibo(mv.id);
+  };
+ });
+}
+function reciboTxt(v){return `${S.cfg.nombre||'Vivero'} — Recibo Nº ${v.numero}\nFecha: ${fmtD(v.fecha)}${v.cliente?'\nCliente: '+v.cliente:''}\n\n${(v.items||[]).map(i=>`${i.cant} ${i.unidad} · ${i.desc} · ${M(i.cant*i.precio)}`).join('\n')}\n\nTotal: ${M(v.monto)}\nPago: ${v.pago||''}\nRecibo interno, no válido como factura.`}
+function reciboHtml(v){const logo=$('#logo img')?.src||'';return `<div class="rec"><div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">${logo?`<img src="${esc(logo)}" style="width:48px;height:48px;border-radius:10px;object-fit:cover" alt="">`:''}<div><h3>${esc(S.cfg.nombre||'Vivero')}</h3><div style="color:#5a6a5f">Recibo Nº ${esc(v.numero)} · ${esc(fmtD(v.fecha))}</div></div></div>${v.cliente?`<p>Cliente: <b>${esc(v.cliente)}</b></p>`:''}<table><thead><tr><th>Detalle</th><th>Cant.</th><th style="text-align:right">Importe</th></tr></thead><tbody>${(v.items||[]).map(i=>`<tr><td>${esc(i.desc)}</td><td>${esc(i.cant)} ${esc(i.unidad)}</td><td style="text-align:right">${esc(M(i.cant*i.precio))}</td></tr>`).join('')}</tbody></table><p style="text-align:right;font:700 24px Georgia,serif;margin:12px 0 4px">Total ${esc(M(v.monto))}</p><p style="margin:0;color:#5a6a5f">Pago: ${esc(v.pago||'')}${v.nota?' · '+esc(v.nota):''}</p><p style="font-size:12px;color:#5a6a5f">Recibo interno, no válido como factura.</p></div>`}
+function recibo(id){
+ const v=S.movs.find(x=>x.id===id);if(!v)return;
+ openM(`<h2 tabindex="-1">Recibo</h2>${reciboHtml(v)}<div class="acts"><a class="btn g" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(reciboTxt(v))}">Enviar por WhatsApp</a><button class="btn" id="cp">Copiar texto</button>${downloads?'<button class="btn" id="dl">Descargar</button>':''}<button class="btn" id="ok">Listo</button></div>`,m=>{
+  m.querySelector('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(reciboTxt(v));toast('Recibo copiado')}catch(e){toast('No se pudo copiar')}};
+  m.querySelector('#dl')?.addEventListener('click',()=>bajar(`recibo-${v.numero}.html`,`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Recibo ${v.numero}</title><style>body{font-family:sans-serif;max-width:640px;margin:30px auto;padding:0 16px}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left}</style></head><body>${reciboHtml(v)}</body></html>`));
+  m.querySelector('#ok').onclick=closeM;
+ });
+}
+async function bajar(filename,data){if(!downloads){toast('La descarga no está disponible acá');return}try{await downloads.save({filename,data});toast('Archivo listo')}catch(e){toast('Descarga cancelada')}}
+function formMov(mv,tipo='gasto'){
+ const n=!mv;mv=mv||{id:uid(),tipo,fecha:hoy(),pago:S.cfg.pagos[0]};
+ openM(`<h2>${n?(mv.tipo==='gasto'?'Nuevo gasto':'Nuevo ingreso'):'Editar movimiento'}</h2>
+ <div class="seg" id="tp" style="margin-top:8px"><button data-t="gasto" class="${mv.tipo==='gasto'?'on':''}">Gasto</button><button data-t="ingreso" class="${mv.tipo==='ingreso'?'on':''}">Ingreso</button></div>
+ <div class="form"><label>Fecha<input type="date" name="fecha" value="${esc(mv.fecha)}"></label><label>Monto<input name="monto" inputmode="decimal" value="${esc(mv.monto??'')}"></label>
+ <label>Categoría<select name="cat" id="ct"></select></label><label>Forma de pago<select name="pago">${opt(S.cfg.pagos,mv.pago)}</select></label>
+ <label class="w">Detalle<input name="desc" value="${esc(mv.desc||'')}" placeholder="10 bolsas de sustrato, flete…"></label>${mv.items?`<label class="w">Cliente<input name="cliente" value="${esc(mv.cliente||'')}"></label>`:''}</div>
+ <div class="acts"><button class="btn p" id="sv">Guardar</button>${!n?'<button class="btn d" id="bo">Borrar</button>':''}${mv.items?'<button class="btn" id="rc">Ver recibo</button>':''}</div>`,m=>{
+  let t=mv.tipo;const fill=()=>{m.querySelector('#ct').innerHTML=opt(t==='gasto'?GCAT:ICAT,mv.cat)};fill();
+  m.querySelector('#tp').onclick=e=>{const b=e.target.closest('button');if(!b)return;t=b.dataset.t;m.querySelectorAll('#tp button').forEach(x=>x.classList.toggle('on',x===b));fill()};
+  m.querySelector('#sv').onclick=async()=>{const d=fd(m);if(!num(d.monto)){toast('Falta el monto');return}closeM();await save('movs',{...mv,...d,tipo:t,monto:num(d.monto)});toast('Guardado')};
+  m.querySelector('#bo')?.addEventListener('click',async()=>{if(await ask('El movimiento se borra y no se puede deshacer.','Borrar'))del('movs',mv.id)});
+  m.querySelector('#rc')?.addEventListener('click',()=>recibo(mv.id));
+ });
+}
+$('#addV').onclick=()=>formVenta();$('#addG').onclick=()=>formMov(null,'gasto');
+let per='mes';
+$('#per').onclick=e=>{const b=e.target.closest('button');if(!b)return;per=b.dataset.p;$$('#per button').forEach(x=>x.classList.toggle('on',x===b));renderFin()};
+$('#ft').onchange=renderFin;
+function rango(){const d=new Date(),y=d.getFullYear(),m=d.getMonth();if(per==='mes')return[ds(new Date(y,m,1)),ds(new Date(y,m+1,0))];if(per==='mesant')return[ds(new Date(y,m-1,1)),ds(new Date(y,m,0))];if(per==='anio')return[`${y}-01-01`,`${y}-12-31`];if(per==='12m')return[ds(new Date(y,m-11,1)),ds(new Date(y,m+1,0))];return['0000','9999']}
+function renderFin(){
+ const[a,b]=rango(),L=S.movs.filter(x=>x.fecha>=a&&x.fecha<=b),ing=L.filter(x=>x.tipo==='ingreso'),gas=L.filter(x=>x.tipo==='gasto');
+ const ti=ing.reduce((s,x)=>s+num(x.monto),0),tg=gas.reduce((s,x)=>s+num(x.monto),0),pv=ing.reduce((s,x)=>s+(x.items||[]).filter(i=>i.plantaId).length,0);
+ $('#fk').innerHTML=`<div class="kpi big"><small>Resultado</small><strong>${esc(M(ti-tg))}</strong></div><div class="kpi"><small>Ventas</small><strong class="pos">${esc(M(ti))}</strong></div><div class="kpi"><small>Gastos</small><strong>${esc(M(tg))}</strong></div><div class="kpi"><small>Plantas vendidas</small><strong>${pv}</strong></div><div class="kpi"><small>Ticket promedio</small><strong>${esc(M(ing.length?ti/ing.length:0))}</strong></div>`;
+ const d=new Date(),ms=[];for(let i=11;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);ms.push(ds(x).slice(0,7))}
+ const mv=ms.map(k=>[S.movs.filter(x=>x.tipo==='ingreso'&&(x.fecha||'').startsWith(k)).reduce((s,x)=>s+num(x.monto),0),S.movs.filter(x=>x.tipo==='gasto'&&(x.fecha||'').startsWith(k)).reduce((s,x)=>s+num(x.monto),0)]);
+ const mx=Math.max(1,...mv.flat());
+ $('#fch').innerHTML=ms.map((k,i)=>`<div class="col" title="${esc(k)}: ventas ${esc(M(mv[i][0]))}, gastos ${esc(M(mv[i][1]))}"><div class="bars"><i style="height:${mv[i][0]/mx*100}%;background:var(--ok)"></i><i style="height:${mv[i][1]/mx*100}%;background:var(--acc)"></i></div><small>${pd(k+'-01').toLocaleDateString('es-UY',{month:'short'}).replace('.','')}</small></div>`).join('');
+ const gc={};gas.forEach(x=>gc[x.cat||'Otro']=(gc[x.cat||'Otro']||0)+num(x.monto));const gm=Math.max(1,...Object.values(gc));
+ $('#fcat').innerHTML=Object.keys(gc).length?Object.entries(gc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="hb"><span>${esc(k)}</span><b>${esc(M(v))}</b><div class="bar"><i style="width:${v/gm*100}%"></i></div></div>`).join(''):'<div class="empty">Sin gastos en este período.</div>';
+ const ft=$('#ft').value,ML=L.filter(x=>!ft||x.tipo===ft).sort((x,y)=>(y.fecha||'').localeCompare(x.fecha||'')||(y.creado||0)-(x.creado||0));
+ $('#ftb').innerHTML=ML.length?ML.map(x=>`<tr class="click" data-m="${esc(x.id)}"><td>${esc(fmtDc(x.fecha))}</td><td><b>${esc(x.items?`Venta Nº ${x.numero}${x.cliente?' · '+x.cliente:''}`:(x.desc||x.cat))}</b><br><span class="muted" style="font-size:14px">${esc(x.items?x.items.map(i=>i.desc).join(', '):x.cat)}</span></td><td>${esc(x.pago||'')}</td><td style="text-align:right;font-weight:700" class="${x.tipo==='gasto'?'neg':'pos'}">${x.tipo==='gasto'?'−':'+'}${esc(M(x.monto))}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Sin movimientos en este período.</td></tr>';
+ const sp={};ing.forEach(x=>(x.items||[]).forEach(i=>{const p=S.plantas.find(q=>q.id===i.plantaId),k=p?p.especie:i.desc;sp[k]=sp[k]||{n:0,v:0};sp[k].n+=num(i.cant);sp[k].v+=i.cant*i.precio}));const sm=Math.max(1,...Object.values(sp).map(x=>x.v));
+ $('#ftop').innerHTML=Object.keys(sp).length?Object.entries(sp).sort((a,b)=>b[1].v-a[1].v).slice(0,6).map(([k,v])=>`<div class="hb"><span>${esc(k)} <span class="muted">× ${v.n}</span></span><b>${esc(M(v.v))}</b><div class="bar"><i style="width:${v.v/sm*100}%;background:var(--ok)"></i></div></div>`).join(''):'<div class="empty">Sin ventas en este período.</div>';
+ const act=S.plantas.filter(activa),vs=act.reduce((s,p)=>s+num(p.precio),0),cs=act.reduce((s,p)=>s+num(p.costo),0);
+ $('#fstock').innerHTML=`<div class="hb"><span>Valor de venta (${act.length} plantas)</span><b>${esc(M(vs))}</b></div><div class="hb"><span>Costo invertido</span><b>${esc(M(cs))}</b></div><div class="hb"><span>Margen esperado</span><b class="pos">${esc(M(vs-cs))}</b></div>`;
+}
+$('#ftb').onclick=e=>{const r=e.target.closest('tr[data-m]');if(r){const m=S.movs.find(x=>x.id===r.dataset.m);if(m)formMov(m)}};
+$('#cierre').onclick=()=>{
+ let modo='dia';
+ openM(`<h2>Cierre de caja</h2><div class="seg" id="cm" style="margin:8px 0"><button data-c="dia" class="on">Día</button><button data-c="semana">Semana</button></div><label style="display:grid;gap:4px;font-weight:700;font-size:14px;max-width:240px">Fecha<input type="date" id="cd" value="${hoy()}"></label><div id="cr" style="margin-top:14px"></div><div class="acts"><button class="btn" id="cc">Copiar resumen</button>${downloads?'<button class="btn" id="cv">Descargar CSV</button>':''}</div>`,m=>{
+  let txt='',csv='';
+  const go=()=>{const f=m.querySelector('#cd').value||hoy();let a=f,b=f;if(modo==='semana'){const d=pd(f),w=(d.getDay()+6)%7;a=addDays(f,-w);b=addDays(a,6)}
+   const L=S.movs.filter(x=>x.fecha>=a&&x.fecha<=b),r={};S.cfg.pagos.forEach(p=>r[p]={i:0,g:0});L.forEach(x=>{const k=x.pago||'Otro';r[k]=r[k]||{i:0,g:0};r[k][x.tipo==='gasto'?'g':'i']+=num(x.monto)});
+   const rows=Object.entries(r).filter(([,v])=>v.i||v.g),ti=rows.reduce((s,[,v])=>s+v.i,0),tg=rows.reduce((s,[,v])=>s+v.g,0);
+   const per=a===b?fmtD(a):`${fmtD(a)} al ${fmtD(b)}`;
+   m.querySelector('#cr').innerHTML=`<p class="muted" style="margin:0 0 6px">${esc(per)} · ${L.length} movimientos</p><table><thead><tr><th>Forma de pago</th><th style="text-align:right">Entró</th><th style="text-align:right">Salió</th><th style="text-align:right">Neto</th></tr></thead><tbody>${rows.map(([k,v])=>`<tr><td>${esc(k)}</td><td style="text-align:right">${esc(M(v.i))}</td><td style="text-align:right">${esc(M(v.g))}</td><td style="text-align:right;font-weight:700">${esc(M(v.i-v.g))}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Sin movimientos.</td></tr>'}<tr><td><b>Total</b></td><td style="text-align:right"><b>${esc(M(ti))}</b></td><td style="text-align:right"><b>${esc(M(tg))}</b></td><td style="text-align:right"><b>${esc(M(ti-tg))}</b></td></tr></tbody></table>`;
+   txt=`${S.cfg.nombre} — Cierre de caja ${per}\n`+rows.map(([k,v])=>`${k}: entró ${M(v.i)}, salió ${M(v.g)}, neto ${M(v.i-v.g)}`).join('\n')+`\nTotal neto: ${M(ti-tg)}`;
+   csv='fecha;tipo;categoria;detalle;pago;monto\n'+L.map(x=>[x.fecha,x.tipo,x.cat,(x.items?x.items.map(i=>i.desc).join(' + '):x.desc)||'',x.pago,num(x.monto)].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');};
+  m.querySelector('#cm').onclick=e=>{const b=e.target.closest('button');if(!b)return;modo=b.dataset.c;m.querySelectorAll('#cm button').forEach(x=>x.classList.toggle('on',x===b));go()};
+  m.querySelector('#cd').oninput=go;go();
+  m.querySelector('#cc').onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Resumen copiado')}catch(e){toast('No se pudo copiar')}};
+  m.querySelector('#cv')?.addEventListener('click',()=>bajar(`cierre-${m.querySelector('#cd').value}.csv`,csv));
+ });
+};
+
+/* ---------- avisos ---------- */
+function formTarea(t,pre={}){
+ const n=!t;t=t||{id:uid(),tipo:'Riego',fecha:hoy(),repetir:0,alcance:'sector',sector:S.cfg.sectores[0]?.id||'',fila:1,...pre};
+ const pl=S.plantas.filter(activa).sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo),'es',{numeric:true}));
+ openM(`<h2>${n?'Nuevo recordatorio':'Editar recordatorio'}</h2><div class="form">
+  <label>Tarea<select name="tipo">${opt(CUID.filter(c=>c!=='Floración'),t.tipo)}</select></label><label>Fecha<input type="date" name="fecha" value="${esc(t.fecha)}"></label>
+  <label>Repetir cada (días)<input type="number" min="0" name="repetir" value="${esc(t.repetir||0)}"><span class="muted" style="font-weight:400;font-size:13px">0 = una sola vez</span></label>
+  <label>Para<select name="alcance" id="al">${opt([['planta','Una planta'],['fila','Una fila'],['sector','Un sector'],['todo','Todo el vivero']],t.alcance)}</select></label>
+  <label id="lp">Planta<select name="plantaId">${opt(pl.map(p=>[p.id,`${p.codigo} · ${p.especie}`]),t.plantaId)}</select></label>
+  <label id="ls">Sector<select name="sector">${opt(S.cfg.sectores.map(s=>[s.id,s.nombre]),t.sector)}</select></label>
+  <label id="lf">Fila<input type="number" min="1" name="fila" value="${esc(t.fila||1)}"></label>
+  <label class="w">Nota<input name="nota" value="${esc(t.nota||'')}" placeholder="Dosis, producto, observaciones"></label></div>
+  <div class="acts"><button class="btn p" id="sv">Guardar</button>${!n?'<button class="btn d" id="bo">Borrar</button>':''}</div>`,m=>{
+  const sh=()=>{const a=m.querySelector('#al').value;m.querySelector('#lp').hidden=a!=='planta';m.querySelector('#ls').hidden=!(a==='sector'||a==='fila');m.querySelector('#lf').hidden=a!=='fila'};sh();m.querySelector('#al').onchange=sh;
+  m.querySelector('#sv').onclick=async()=>{const d=fd(m);closeM();await save('tareas',{...t,...d,repetir:Math.max(0,+d.repetir||0),fila:+d.fila||1,hecha:false});toast('Recordatorio guardado')};
+  m.querySelector('#bo')?.addEventListener('click',async()=>{if(await ask('El recordatorio se borra.','Borrar'))del('tareas',t.id)});
+ });
+}
+async function hecha(id){
+ const t=S.tareas.find(x=>x.id===id);if(!t)return;
+ await save('eventos',{id:uid(),tipo:t.tipo,fecha:hoy(),alcance:t.alcance,sector:t.sector||'',fila:t.fila||'',plantaId:t.alcance==='planta'?t.plantaId:'',nota:t.nota||'',tareaId:t.id});
+ if(t.repetir>0)await save('tareas',{...t,fecha:addDays(hoy(),+t.repetir)});else await save('tareas',{...t,hecha:true,hechaEl:hoy()});
+ toast(t.repetir>0?`Hecho. Próximo: ${fmtDc(addDays(hoy(),+t.repetir))}`:'Hecho');
+}
+function renderT(){
+ const h=hoy(),w=addDays(h,7),A=S.tareas.filter(t=>!t.hecha).sort((a,b)=>a.fecha<b.fecha?-1:1);
+ const g=[['Atrasados',A.filter(t=>t.fecha<h)],['Hoy',A.filter(t=>t.fecha===h)],['Próximos 7 días',A.filter(t=>t.fecha>h&&t.fecha<=w)],['Más adelante',A.filter(t=>t.fecha>w)]];
+ const ev=S.eventos.slice().sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')).slice(0,12);
+ const li=t=>`<div class="li"><span class="tic" style="background:${CCOL[t.tipo]||'#888'}">${esc((t.tipo||'?')[0])}</span><div class="t"><b>${esc(t.tipo)} · ${esc(fmtDc(t.fecha))}</b><span>${esc(alcTxt(t))}${t.repetir>0?` · cada ${t.repetir} días`:''}${t.nota?' · '+esc(t.nota):''}</span></div><button class="btn s" data-et="${esc(t.id)}">Editar</button><button class="btn s g" data-done="${esc(t.id)}">Hecho</button></div>`;
+ $('#tlist').innerHTML=(A.length?g.filter(x=>x[1].length).map(([n,l])=>`<div class="tg box"><h3>${n} <span class="pill">${l.length}</span></h3><div class="list">${l.map(li).join('')}</div></div>`).join(''):`<div class="box empty">No tenés recordatorios. Creá uno para riego, abono, curas o poda, por planta, fila o sector.</div>`)+
+ `<div class="tg box"><h3>Últimos cuidados registrados</h3><div class="list">${ev.length?ev.map(e=>`<div class="li"><span class="dot" style="background:${CCOL[e.tipo]||'#888'}"></span><div class="t"><b>${esc(e.tipo)}${e.cantidad?' · '+esc(e.cantidad):''}</b><span>${esc(fmtD(e.fecha))} · ${esc(alcTxt(e))}${e.nota?' · '+esc(e.nota):''}</span></div></div>`).join(''):'<div class="empty">Todavía no hay registros.</div>'}</div></div>`;
+}
+$('#tlist').onclick=e=>{const b=e.target.closest('[data-et]');if(b){const t=S.tareas.find(x=>x.id===b.dataset.et);if(t)formTarea(t)}};
+$('#addT').onclick=()=>formTarea();
+
+/* ---------- ajustes ---------- */
+function renderAj(){
+ const c=S.cfg;
+ $('#aj').innerHTML=`<div class="box fr"><h3>Tu vivero</h3><label>Nombre<input id="an" value="${esc(c.nombre)}"></label><label>Moneda<input id="am" value="${esc(c.moneda)}" placeholder="$, US$, €"></label>
+ <label>Formas de pago (separadas por coma)<input id="ap" value="${esc(c.pagos.join(', '))}"></label>
+ <label>Logo para los recibos<input type="file" accept="image/*" id="alogo"></label>
+ <div class="acts"><button class="btn p" id="asv">Guardar</button>${c.logoId||c.logo?'<button class="btn" id="alq">Quitar logo</button>':''}</div></div>
+ <div class="box"><h3>Sectores</h3><p class="muted" style="margin-top:0;font-size:14px">Cada sector se dibuja en la vista 3D con sus filas y lugares. Marcá «Invernadero» para verlo con techo de vidrio.</p><div id="secs">${c.sectores.map(sr).join('')}</div><div class="acts"><button class="btn" id="aadd">+ Sector</button><button class="btn p" id="ssv">Guardar sectores</button></div></div>
+ <div class="box fr"><h3>Respaldo</h3><p class="muted" style="margin:0;font-size:14px">${mode==='db'?'Tus datos se guardan en la nube y los ves desde cualquier equipo donde abras esta app con tu cuenta.':'Ahora los datos quedan solo en este navegador. Descargá un respaldo seguido.'} Igual conviene bajar un respaldo cada tanto.</p>
+ <div class="acts"><button class="btn g" id="bk">Descargar respaldo</button><button class="btn" id="im">Importar respaldo</button></div>
+ ${S.plantas.some(p=>p.ejemplo)||S.movs.some(p=>p.ejemplo)?'<div class="acts"><button class="btn d" id="bej">Borrar datos de ejemplo</button></div>':''}</div>`;
+ const m=$('#aj');
+ m.querySelector('#asv').onclick=()=>{c.nombre=m.querySelector('#an').value.trim()||'Mi vivero';c.moneda=m.querySelector('#am').value.trim()||'$';c.pagos=m.querySelector('#ap').value.split(',').map(s=>s.trim()).filter(Boolean);if(!c.pagos.length)c.pagos=['Efectivo'];saveCfg();toast('Ajustes guardados')};
+ m.querySelector('#alogo').onchange=async e=>{const f=e.target.files[0];if(!f)return;const r=await subirFoto(f);c.logoId=r.fotoId;c.logo=r.foto;saveCfg();renderAj();toast('Logo guardado')};
+ m.querySelector('#alq')?.addEventListener('click',()=>{c.logoId='';c.logo='';saveCfg();renderAj()});
+ m.querySelector('#aadd').onclick=()=>{m.querySelector('#secs').insertAdjacentHTML('beforeend',sr({id:'s'+uid().slice(-5),nombre:'Nuevo sector',tipo:'frutal',filas:3,cols:6,inv:false}))};
+ m.querySelector('#secs').onclick=async e=>{const b=e.target.closest('[data-rs]');if(!b)return;const id=b.closest('.secrow').dataset.id;if(S.plantas.some(p=>p.sector===id&&activa(p))){toast('Ese sector tiene plantas. Movelas antes de quitarlo.');return}b.closest('.secrow').remove()};
+ m.querySelector('#ssv').onclick=()=>{const L=[...m.querySelectorAll('.secrow')].map(r=>({id:r.dataset.id,nombre:r.querySelector('[data-k=nombre]').value.trim()||'Sector',tipo:r.querySelector('[data-k=tipo]').value,filas:Math.max(1,Math.min(40,+r.querySelector('[data-k=filas]').value||1)),cols:Math.max(1,Math.min(60,+r.querySelector('[data-k=cols]').value||1)),inv:r.querySelector('[data-k=inv]').checked}));
+  const fuera=S.plantas.filter(p=>activa(p)&&p.sector&&L.some(s=>s.id===p.sector&&(p.fila>s.filas||p.pos>s.cols)));if(fuera.length){toast(`${fuera.length} plantas quedarían afuera. Achicá menos o movelas antes.`);return}
+  c.sectores=L;V.fitted=false;saveCfg();toast('Sectores guardados')};
+ m.querySelector('#bk').onclick=()=>{const data=JSON.stringify({app:'vivero',version:1,fecha:hoy(),cfg:S.cfg,plantas:S.plantas,movs:S.movs,eventos:S.eventos,tareas:S.tareas},null,1);
+  if(downloads)bajar(`respaldo-vivero-${hoy()}.json`,data);else openM(`<h2>Respaldo</h2><p>Copiá este texto y guardalo en un archivo .json.</p><textarea style="min-height:240px" readonly>${esc(data)}</textarea><div class="acts"><button class="btn p" id="cpb">Copiar</button></div>`,mm=>mm.querySelector('#cpb').onclick=async()=>{try{await navigator.clipboard.writeText(data);toast('Copiado')}catch(e){toast('No se pudo copiar')}})};
+ m.querySelector('#im').onclick=()=>$('#impf').click();
+ m.querySelector('#bej')?.addEventListener('click',async()=>{if(!await ask('Se borran las plantas, ventas, gastos, avisos y registros de ejemplo. Lo que cargaste vos queda.','Borrar ejemplos'))return;for(const c2 of COLS)for(const x of S[c2].filter(o=>o.ejemplo))await del(c2,x.id);renderAj();toast('Ejemplos borrados')});
+}
+const sr=s=>`<div class="secrow" data-id="${esc(s.id)}"><input data-k="nombre" value="${esc(s.nombre)}" aria-label="Nombre del sector"><select data-k="tipo" aria-label="Tipo">${opt([['frutal','Frutales'],['suculenta','Suculentas']],s.tipo)}</select><input data-k="filas" type="number" min="1" value="${esc(s.filas)}" aria-label="Filas" title="Filas"><input data-k="cols" type="number" min="1" value="${esc(s.cols)}" aria-label="Lugares por fila" title="Lugares por fila"><label><input type="checkbox" data-k="inv" ${s.inv?'checked':''}>Invernadero</label><button class="btn s d" data-rs aria-label="Quitar sector">×</button></div>`;
+$('#impf').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;let o;try{o=JSON.parse(await f.text())}catch(x){toast('Ese archivo no es un respaldo válido');return}
+ if(!o||!Array.isArray(o.plantas)){toast('Ese archivo no es un respaldo del vivero');return}
+ if(!await ask(`Se cargan ${o.plantas.length} plantas y ${(o.movs||[]).length} movimientos. Lo que tenga el mismo código interno se reemplaza.`,'Importar'))return;
+ toast('Importando…');if(o.cfg){S.cfg={...DEF,...o.cfg};await saveCfg()}
+ for(const c of COLS)for(const x of (o[c]||[]))if(x&&x.id)await save(c,x);
+ toast('Respaldo importado');
+};
+
+window.addEventListener('hashchange',route);
+paintHeader();route();init();
+}
+</script>
+</body>
+</html>
